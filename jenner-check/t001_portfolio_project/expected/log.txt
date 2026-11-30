@@ -1,0 +1,162 @@
+1          /* cap input rows for the captured run */
+2          options obs=100;
+NOTE: Option OBS changed to 100.
+3
+4          *--------------------------------Accessing Data-------------------------------------;
+5
+6          * Creating a macrovariable to replace the filepath;
+7          %let result=.;
+8
+9          *Ensuring the excel workbook adheres to SAS naming conventions;
+10         options validvarname=v7;
+NOTE: Option VALIDVARNAME changed to V7.
+11
+12         * Turning on graphics;
+13         ods graphics on;
+NOTE: ODS Graphics is ON (format=SVG).
+14
+15         *Creating a library called PROJECT (bundle: a local work-backed library with a small sample of the workbook's columns);
+16         libname PROJECT "%sysfunc(pathname(work))";
+NOTE: Library PROJECT assigned path=/tmp/work/r_ff62c84ad107482ba2e6437772cf1fc5/work/1e37198b-5f4f-42ac-a194-fcf4de404faa.
+17
+18         data project.cardiovascular;
+19         	input age sex cp trtbps chol fbs thalachh;
+20         	datalines;
+61         ;
+62         run;
+NOTE: DATA PROJECT.CARDIOVASCULAR
+
+NOTE: Processing inline DATALINES (40 lines)
+
+NOTE: The data set PROJECT.CARDIOVASCULAR has 40 observations and 7 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+63
+64         *---------------------------Exploring and Validating Data---------------------------;
+65
+66         * Listing important indicators of heart disease with maximum heart rate in descending order;
+67         %let heartRate=160;
+68         %let bloodPressure=180;
+69         %let cholesterol=200;
+70
+71         proc sort data=project.cardiovascular out=myocardial;
+72         	by DESCENDING thalachh;
+73         run;
+NOTE: PROC SORT data=PROJECT.CARDIOVASCULAR
+
+NOTE: There were 40 observations read from the data set PROJECT.CARDIOVASCULAR.
+NOTE: The data set WORK.MYOCARDIAL has 40 observations and 7 variables.
+NOTE: PROC SORT statement used.
+74
+75         proc print data=myocardial label;
+76         	var age sex thalachh trtbps chol fbs cp;
+77         	where thalachh >= &heartRate or trtbps >= &bloodPressure or chol >= &cholesterol;
+78         	label sex='Sex: Male = 1, Female = 0'
+79         		thalachh='Maximum Heart Rate'
+80         		trtbps='Resting Systolic BP (on admission)'
+81          		chol='Total Cholesterol'
+82          		fbs='Fasting Blood Sugar > 6.7mmol/L (1 = true, 0 = false)'
+83         		cp='Angina Chest Pain (1 = typical; 2 = Atypical; 3= Non-anginal; 0 = Asymptomatic)';
+84         run;
+NOTE: PROC PRINT data=WORK.MYOCARDIAL
+
+NOTE: PROC PRINT completed: 35 observations printed, 7 variables
+85
+86         * Generating a report that lists the column names, data types (numeric/char), and length;
+87         proc contents data=project.cardiovascular;
+88         run;
+NOTE: PROC CONTENTS data=PROJECT.CARDIOVASCULAR
+
+89
+90         * Calculating summary statistics;
+91         proc means data=project.cardiovascular;
+92         	var age trtbps chol thalachh;
+93         run;
+NOTE: PROC MEANS
+NOTE: PROC MEANS statement used.
+94
+95         * Examines extreme values;
+96         proc univariate data=project.cardiovascular;
+97         	var trtbps chol thalachh;
+98         run;
+NOTE: PROC UNIVARIATE
+99
+100        * Lists unique values and frequencies for 10 rows;
+101        proc freq data=project.cardiovascular (obs=10);
+102         	tables age sex trtbps chol fbs thalachh;
+103        run;
+NOTE: PROC FREQ
+NOTE: PROC FREQ statement used.
+104
+105        proc sort data=project.cardiovascular out=work.hearthealth;
+106        	where cp=3 or trtbps >=180;
+107        	by descending cp;
+108        run;
+NOTE: PROC SORT data=PROJECT.CARDIOVASCULAR
+
+NOTE: There were 16 observations read from the data set PROJECT.CARDIOVASCULAR.
+      WHERE (cp=3) or (trtbps>=180);
+NOTE: The data set WORK.HEARTHEALTH has 16 observations and 7 variables.
+NOTE: PROC SORT statement used.
+109
+110        *-------------------------------Analyzing and Reporting Data-------------------------------;
+111
+112        * Frequency reports and graphs for the selected data;
+113        ods noproctitle;
+114        title "Cardiovascular Risk Assessment";
+115        proc freq data=project.cardiovascular order=freq nlevels;
+116            tables trtbps chol fbs thalachh /
+117                   nocum plots=freqplot(orient=horizontal scale=percent);
+118            label trtbps="Blood Pressure"
+119                  chol="Cholesterol"
+120                  fbs="Fasting Blood Sugar"
+121                  thalachh="Resting Heart Rate";
+122        run;
+NOTE: PROC FREQ
+NOTE: PROC FREQ statement used.
+123
+124        * Preparing statistical bar chart graphics and customizing the appearance of the graph;
+125        title "Cardiovascular Risk Assessment - Blood Pressure";
+126        proc sgplot data=project.cardiovascular;
+127        	where trtbps >= 160;
+128            hbar trtbps / group=trtbps seglabel
+129                          fillattrs=(transparency=0.5) dataskin=crisp;
+130            keylegend / opaque across=1 position=bottomright
+131                        location=inside;
+132            xaxis grid;
+133            label trtbps="Systolic BP";
+134        run;
+NOTE: PROC SGPLOT data=PROJECT.CARDIOVASCULAR
+
+NOTE: PROC SGPLOT output written to: ./ods_output/sgplot.svg
+135
+136        *-------------------------------Exporting Results-------------------------------;
+137
+138        * Exporting correlation results to an Excel file and renaming the sheet;
+139        ods excel file="&result/cardiovascularRisk.xlsx"
+140        		  style=analysis
+141        		  options(sheet_name='BP_Chol_Correlation');
+142
+143        title "Correlation of Blood Pressure and Cholesterol";
+144        proc sgscatter data=project.cardiovascular;
+145        	plot trtbps*chol;
+146        run;
+NOTE: PROC SGSCATTER data=PROJECT.CARDIOVASCULAR
+
+WARNING: Jenner does not place graphs in the EXCEL document. The graph is written only as an SVG file and a PNG file.
+NOTE: PROC SGSCATTER output written to: ./ods_output/sgscatter.svg
+147
+148        ods excel close;
+NOTE: ODS EXCEL: wrote workbook to /tmp/work/r_ff62c84ad107482ba2e6437772cf1fc5/cardiovascularRisk.xlsx.
+149
+150        * Removing an active connection to the file;
+151        libname project clear;
+NOTE: Library PROJECT cleared.
+152
+153        ods proctitle;
+154        title;
+NOTE: ODS plot written: ./ods_output/freq_trtbps.svg
+NOTE: ODS plot written: ./ods_output/freq_chol.svg
+NOTE: ODS plot written: ./ods_output/freq_fbs.svg
+NOTE: ODS plot written: ./ods_output/freq_thalachh.svg

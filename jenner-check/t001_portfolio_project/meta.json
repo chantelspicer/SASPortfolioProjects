@@ -1,0 +1,7 @@
+{
+  "bundle": "t001_portfolio_project",
+  "source_file": "portfolio_project.sas",
+  "source_blob_sha": "e940bc8e9f11aee1e50b844a86645b0dd603292a",
+  "source_commit": "735cba5cacb7a590042f10099313eb0877edc45f",
+  "notes": "Cardiovascular risk script; the xlsx libname/PROC IMPORT replaced by a 40-row inline sample with the workbook's columns, result path set to '.'; all PROC steps unchanged."
+}

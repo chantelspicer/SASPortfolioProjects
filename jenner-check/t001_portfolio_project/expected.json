@@ -1,0 +1,19 @@
+{
+  "_captured_at": "2026-11-30T05:47:51.766517Z",
+  "_captured_run_id": "r_ff62c84ad107482ba2e6437772cf1fc5",
+  "status": "ok",
+  "exit_code": 1,
+  "log_contains": [
+    "NOTE: The data set PROJECT.CARDIOVASCULAR has 40 observations and 7 variables.",
+    "NOTE: PROC PRINT completed: 35 observations printed, 7 variables",
+    "NOTE: ODS EXCEL: wrote workbook",
+    "NOTE: Library PROJECT cleared."
+  ],
+  "log_does_not_contain": [
+    "ERROR:",
+    "[JENNER-ERROR"
+  ],
+  "diagnostics": {
+    "parse_warnings": []
+  }
+}
